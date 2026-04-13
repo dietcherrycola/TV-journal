@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TV Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0e0e0f;--surface:#161618;--surface2:#1e1e21;--surface3:#252528;
+  --border:#2e2e33;--border-soft:#232326;
+  --text:#e8e4dc;--text-muted:#7a7670;--text-dim:#4a4845;
+  --accent:#c8a96e;--accent-soft:rgba(200,169,110,0.12);--accent-dim:rgba(200,169,110,0.06);
+  --red:#c46a5a;--teal:#5a9e8f;--purple:#8b7bb5;--green:#7a9e6e;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:12.5px;line-height:1.8;min-height:100vh;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+#prog{position:fixed;top:0;left:0;height:2px;background:var(--accent);z-index:300;transition:width .1s;}
+
+/* NAV */
+.tnav{position:fixed;top:0;left:0;right:0;height:52px;background:rgba(14,14,15,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--border-soft);display:flex;align-items:center;padding:0 24px;gap:6px;z-index:200;overflow-x:auto;}
+.tnav-title{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700;color:var(--accent);margin-right:16px;letter-spacing:.05em;white-space:nowrap;cursor:pointer;}
+.tnav-title:hover{opacity:.8;}
+.tbtn{background:transparent;border:none;border-bottom:2px solid transparent;color:var(--text-muted);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:6px 10px;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.tbtn:hover{color:var(--text);}
+.tbtn.on{color:var(--accent);border-bottom-color:var(--accent);}
+.nsep{width:1px;height:20px;background:var(--border);margin:0 4px;flex-shrink:0;}
+
+/* SCREENS */
+.scr{display:none;padding-top:96px;min-height:100vh;}
+.scr.on{display:block;}
+
+/* LIBRARY */
+.lib-hero{background:var(--surface);border-bottom:1px solid var(--border);padding:56px 48px 44px;position:relative;overflow:hidden;}
+.lib-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 70% 50%,rgba(200,169,110,.05) 0%,transparent 60%);pointer-events:none;}
+.eyebrow{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:12px;}
+.lib-title{font-family:'Unbounded',sans-serif;font-size:clamp(22px,4vw,42px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px;}
+.lib-sub{font-family:'Lora',serif;font-style:italic;font-size:15px;color:var(--text-muted);}
+.lib-actions{display:flex;align-items:center;gap:12px;margin-top:32px;}
+.btn{background:transparent;border:1px solid var(--border);color:var(--text-muted);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:8px 18px;cursor:pointer;transition:all .2s;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:500;}
+.btn.pri:hover{opacity:.85;}
+.show-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px;padding:40px 48px;}
+.show-card{background:var(--surface);border:1px solid var(--border-soft);padding:24px;cursor:pointer;transition:all .2s;position:relative;}
+.show-card:hover{border-color:var(--accent);background:var(--surface2);transform:translateY(-2px);}
+.sc-status{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+.sc-title{font-family:'Unbounded',sans-serif;font-size:15px;font-weight:400;letter-spacing:-.01em;margin-bottom:4px;line-height:1.3;}
+.sc-meta{font-family:'Lora',serif;font-style:italic;font-size:12px;color:var(--text-muted);margin-bottom:16px;}
+.sc-stats{display:flex;gap:16px;}
+.sc-stat{display:flex;flex-direction:column;gap:2px;}
+.sc-n{font-size:18px;color:var(--accent);font-family:'Unbounded',sans-serif;font-weight:300;line-height:1;}
+.sc-l{font-size:8px;letter-spacing:.15em;color:var(--text-dim);text-transform:uppercase;}
+.sc-rating{position:absolute;top:16px;right:16px;color:var(--accent);font-size:12px;}
+.sc-del{position:absolute;bottom:16px;right:16px;background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:16px;opacity:0;transition:opacity .2s;}
+.show-card:hover .sc-del{opacity:1;}
+.sc-del:hover{color:var(--red)!important;}
+.lib-empty{text-align:center;padding:80px 48px;color:var(--text-dim);}
+.lib-empty-t{font-family:'Lora',serif;font-style:italic;font-size:20px;margin-bottom:12px;color:var(--text-muted);}
+.lib-empty-s{font-size:11px;letter-spacing:.1em;margin-bottom:32px;}
+
+/* MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-ov.on{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);padding:40px;width:100%;max-width:480px;position:relative;}
+.modal-title{font-family:'Unbounded',sans-serif;font-size:18px;font-weight:400;margin-bottom:8px;}
+.modal-sub{font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);margin-bottom:32px;}
+.mf{margin-bottom:20px;}
+.ml{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px;}
+.mi{background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;width:100%;padding:6px 0;}
+.mi:focus{border-bottom-color:var(--accent);}
+.mi::placeholder{color:var(--text-dim);}
+.modal-row{display:flex;gap:12px;margin-top:32px;}
+.modal-x{position:absolute;top:16px;right:16px;background:transparent;border:none;color:var(--text-dim);font-size:20px;cursor:pointer;}
+.modal-x:hover{color:var(--text);}
+
+/* JOURNAL INNER */
+.jscr{display:none;padding-top:96px;}
+.jscr.on{display:block;}
+.inav{position:sticky;top:96px;z-index:150;background:rgba(14,14,15,.97);border-bottom:1px solid var(--border-soft);display:flex;align-items:center;padding:0 20px;height:44px;gap:2px;overflow-x:auto;}
+.panel{display:none;min-height:calc(100vh - 96px);}
+.panel.on{display:block;}
+
+/* SHARED COMPONENTS */
+.hero{background:var(--surface);border-bottom:1px solid var(--border);padding:52px 48px 40px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 75% 50%,rgba(200,169,110,.04) 0%,transparent 60%);pointer-events:none;}
+.hero-ti{background:transparent;border:none;font-family:'Unbounded',sans-serif;font-size:clamp(20px,4vw,42px);font-weight:700;color:var(--text);outline:none;width:100%;letter-spacing:-.02em;line-height:1.1;margin-bottom:10px;}
+.hero-ti::placeholder{color:var(--text-dim);}
+.hero-si{background:transparent;border:none;font-family:'Lora',serif;font-style:italic;font-size:16px;color:var(--text-muted);outline:none;width:100%);}
+.hero-si::placeholder{color:var(--text-dim);}
+.mstrip{display:flex;flex-wrap:wrap;gap:1px;margin-top:32px;border:1px solid var(--border);background:var(--border);}
+.mcell{background:var(--surface2);padding:10px 18px;flex:1;min-width:100px;display:flex;flex-direction:column;gap:3px;}
+.mlabel{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);}
+.minput{background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;width:100%;}
+.minput::placeholder{color:var(--text-dim);}
+.wrap{max-width:860px;margin:0 auto;padding:44px 32px;}
+.wrap.wide{max-width:1100px;}
+.section{margin-bottom:48px;}
+.sh{display:flex;align-items:baseline;gap:14px;margin-bottom:22px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.snum{font-size:9px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;}
+.stitle{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:400;}
+.ssub{font-family:'Lora',serif;font-style:italic;font-size:12px;color:var(--text-muted);margin-left:auto;}
+.q{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border-soft);}
+.q:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.ql{font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);display:block;margin-bottom:7px;}
+.qa{background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;width:100%;padding:5px 0;line-height:1.8;transition:border-color .2s;}
+.qa:focus{border-bottom-color:var(--accent);}
+.qa::placeholder{color:var(--text-dim);font-style:italic;}
+textarea.qa{resize:vertical;min-height:68px;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;}
+
+/* TAGS */
+.tw{display:flex;flex-wrap:wrap;gap:7px;padding:7px 0;border-bottom:1px solid var(--border);min-height:34px;cursor:text;}
+.tag{background:var(--accent-soft);border:1px solid rgba(200,169,110,.2);color:var(--accent);font-size:10px;letter-spacing:.08em;padding:2px 9px;display:flex;align-items:center;gap:5px;}
+.tag-x{cursor:pointer;opacity:.5;}.tag-x:hover{opacity:1;}
+.tag-in{background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;outline:none;min-width:80px;flex:1;}
+.tag-in::placeholder{color:var(--text-dim);}
+
+/* SPARKS */
+.spbox{background:var(--surface2);border:1px solid var(--border);border-top:2px solid var(--accent);padding:26px;margin-bottom:32px;}
+.splbl{font-size:9px;letter-spacing:.25em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;display:block;}
+.sphint{font-family:'Lora',serif;font-style:italic;font-size:12px;color:var(--text-muted);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border-soft);}
+.spta{background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;line-height:2.1;width:100%;min-height:200px;resize:vertical;outline:none;}
+.spta::placeholder{color:var(--text-dim);font-style:italic;}
+
+/* CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+.chip{background:transparent;border:1px solid var(--border);color:var(--text-muted);font-family:'DM Mono',monospace;font-size:10px;padding:4px 11px;cursor:pointer;transition:all .15s;}
+.chip:hover{border-color:var(--accent);color:var(--accent);}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+/* STARS */
+.star-row{display:flex;align-items:center;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--border-soft);flex-wrap:wrap;}
+.stars{display:flex;gap:6px;}
+.star{font-size:20px;cursor:pointer;color:var(--border);transition:all .1s;user-select:none;}
+.star:hover,.star.on{color:var(--accent);}
+
+/* TOGGLE */
+.tg-grp{display:flex;gap:5px;}
+.tog{background:transparent;border:1px solid var(--border);color:var(--text-muted);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.08em;padding:4px 11px;cursor:pointer;transition:all .15s;}
+.tog:hover{border-color:var(--accent);color:var(--accent);}
+.tog.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+/* DIVIDER */
+.div{display:flex;align-items:center;gap:14px;margin:36px 0;color:var(--border);}
+.div::before,.div::after{content:'';flex:1;height:1px;background:var(--border);}
+.div span{font-size:9px;letter-spacing:.2em;color:var(--text-dim);text-transform:uppercase;white-space:nowrap;}
+
+/* EPISODES */
+.ep-tb{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:14px;position:sticky;top:140px;z-index:50;}
+.ep-list{padding:18px 28px;display:flex;flex-direction:column;gap:3px;}
+.ep-tab{background:var(--surface);border:1px solid var(--border-soft);display:flex;align-items:center;padding:11px 18px;cursor:pointer;transition:all .15s;gap:14px;}
+.ep-tab:hover{border-color:var(--border);background:var(--surface2);}
+.ep-tab.cur{border-color:var(--accent);background:var(--accent-dim);}
+.ep-badge{font-size:9px;letter-spacing:.15em;color:var(--accent);white-space:nowrap;min-width:56px;}
+.ep-np{font-family:'Lora',serif;font-style:italic;font-size:13px;flex:1;}
+.ep-dp{font-size:10px;color:var(--text-dim);}
+.ep-sp{color:var(--accent);font-size:11px;}
+.ep-entry{display:none;max-width:860px;margin:0 auto;padding:36px 28px;}
+.ep-entry.op{display:block;}
+.ep-hdr{background:var(--surface2);border:1px solid var(--border);padding:26px 28px;margin-bottom:36px;}
+.ep-nlbl{font-family:'Unbounded',sans-serif;font-size:9px;letter-spacing:.25em;color:var(--accent);margin-bottom:10px;text-transform:uppercase;}
+.ep-ti{background:transparent;border:none;font-family:'Unbounded',sans-serif;font-size:20px;color:var(--text);outline:none;width:100%;letter-spacing:-.01em;margin-bottom:7px;}
+.ep-ti::placeholder{color:var(--text-dim);}
+.ep-mr{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border-soft);}
+.ep-sec{margin-bottom:32px;border-left:2px solid var(--border-soft);padding-left:22px;}
+.ep-sl{font-size:9px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;margin-bottom:14px;display:block;}
+
+/* THEORIES */
+.th-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:36px;}
+.th-col{display:flex;flex-direction:column;gap:10px;}
+.th-ch{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:3px;}
+.dot{width:7px;height:7px;border-radius:50%;}
+.dot-a{background:var(--teal);}.dot-c{background:var(--green);}.dot-d{background:var(--red);}
+.col-a .th-ch span{color:var(--teal);}.col-c .th-ch span{color:var(--green);}.col-d .th-ch span{color:var(--red);}
+.th-ctl{font-size:9px;letter-spacing:.2em;text-transform:uppercase;}
+.th-card{background:var(--surface2);border:1px solid var(--border-soft);padding:13px 15px;}
+.col-a .th-card{border-left:2px solid var(--teal);}.col-c .th-card{border-left:2px solid var(--green);}.col-d .th-card{border-left:2px solid var(--red);}
+.th-el{font-size:8px;letter-spacing:.12em;color:var(--text-dim);margin-bottom:5px;display:block;}
+.th-ta{background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;line-height:1.7;width:100%;resize:none;outline:none;min-height:56px;}
+.th-ta::placeholder{color:var(--text-dim);}
+.th-ft{display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:7px;border-top:1px solid var(--border-soft);}
+.mv-btn{background:transparent;border:1px solid var(--border-soft);color:var(--text-dim);font-family:'DM Mono',monospace;font-size:9px;padding:2px 7px;cursor:pointer;transition:all .15s;}
+.mv-btn:hover{border-color:var(--accent);color:var(--accent);}
+.del{background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:14px;transition:color .15s;line-height:1;}
+.del:hover{color:var(--red);}
+
+/* RUNNING Q */
+.rq-list{display:flex;flex-direction:column;gap:9px;}
+.rq-item{background:var(--surface2);border:1px solid var(--border-soft);border-left:2px solid var(--purple);padding:12px 15px;display:flex;gap:10px;align-items:flex-start;}
+.rq-ep{font-size:9px;color:var(--purple);letter-spacing:.1em;white-space:nowrap;padding-top:2px;}
+.rq-ta{background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;flex:1;line-height:1.7;resize:none;min-height:34px;}
+.rq-ta::placeholder{color:var(--text-dim);}
+.rq-st{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:'DM Mono',monospace;font-size:9px;padding:2px 7px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.rq-st.answered{border-color:var(--green);color:var(--green);}
+.rq-st.abandoned{border-color:var(--red);color:var(--red);opacity:.6;}
+
+/* CHARACTERS */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:36px;}
+.cc{background:var(--surface2);border:1px solid var(--border-soft);overflow:hidden;}
+.cc-top{padding:18px 18px 14px;border-bottom:1px solid var(--border-soft);display:flex;gap:14px;align-items:flex-start;}
+.cc-av{width:42px;height:42px;background:var(--surface3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:text;outline:none;}
+.cc-ni{background:transparent;border:none;font-family:'Unbounded',sans-serif;font-size:13px;color:var(--text);outline:none;width:100%;}
+.cc-ni::placeholder{color:var(--text-dim);}
+.cc-ri{background:transparent;border:none;font-family:'Lora',serif;font-style:italic;font-size:12px;color:var(--text-muted);outline:none;width:100%;margin-top:3px;}
+.cc-ri::placeholder{color:var(--text-dim);}
+.cc-ss{background:var(--surface3);border:1px solid var(--border);color:var(--text-muted);font-family:'DM Mono',monospace;font-size:9px;padding:2px 7px;outline:none;cursor:pointer;margin-top:5px;text-transform:uppercase;}
+.cc-body{padding:14px 18px;display:flex;flex-direction:column;gap:11px;}
+.cc-fl{font-size:8px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;display:block;margin-bottom:3px;}
+.cc-ta{background:transparent;border:none;border-bottom:1px solid var(--border-soft);color:var(--text);font-family:'DM Mono',monospace;font-size:11px;line-height:1.7;width:100%;resize:none;outline:none;min-height:46px;transition:border-color .2s;}
+.cc-ta:focus{border-bottom-color:var(--accent);}
+.cc-ta::placeholder{color:var(--text-dim);}
+.cc-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.cc-chip{background:transparent;border:1px solid var(--border-soft);color:var(--text-dim);font-family:'DM Mono',monospace;font-size:9px;padding:2px 8px;cursor:pointer;transition:all .15s;}
+.cc-chip:hover{border-color:var(--border);color:var(--text-muted);}
+.cc-chip.on{background:var(--accent-soft);border-color:rgba(200,169,110,.3);color:var(--accent);}
+.arc-bar{display:flex;gap:2px;margin-top:5px;}
+.arc-seg{height:4px;flex:1;background:var(--border);cursor:pointer;transition:background .1s;border-radius:1px;}
+.arc-seg.filled{background:var(--accent);}
+.tr-track{flex:1;display:flex;gap:2px;}
+.tr-pip{height:7px;flex:1;background:var(--border);border-radius:1px;cursor:pointer;transition:background .1s;}
+.tr-row{display:flex;align-items:center;gap:8px;}
+.tr-lbl{font-size:8px;color:var(--text-dim);}
+
+/* POST */
+.vb{background:var(--surface2);border:1px solid var(--border);border-top:2px solid var(--red);padding:28px;margin-bottom:40px;}
+.vb-ey{font-size:9px;letter-spacing:.25em;color:var(--red);text-transform:uppercase;margin-bottom:18px;}
+.vb-ta{background:transparent;border:none;color:var(--text);font-family:'Lora',serif;font-size:15px;font-style:italic;line-height:1.9;width:100%;min-height:110px;resize:vertical;outline:none;}
+.vb-ta::placeholder{color:var(--text-dim);}
+.ep-pod{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px;}
+.pc{background:var(--surface2);border:1px solid var(--border-soft);padding:18px;}
+.pc-lbl{font-size:8px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:9px;display:block;}
+.sc-a{border-left:3px solid var(--accent);padding-left:22px;}
+.sc-t{border-left:3px solid var(--teal);padding-left:22px;}
+.sc-r{border-left:3px solid var(--red);padding-left:22px;}
+.sc-g{border-left:3px solid var(--green);padding-left:22px;}
+.fb{background:var(--surface2);border:1px solid var(--border);padding:36px 44px;margin-bottom:44px;position:relative;}
+.fb::before{content:'FINAL THOUGHTS';position:absolute;top:-11px;left:44px;background:var(--red);color:var(--bg);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.25em;padding:3px 13px;}
+.fb-ta{background:transparent;border:none;color:var(--text);font-family:'Lora',serif;font-size:15px;font-style:italic;line-height:2;width:100%;min-height:180px;resize:vertical;outline:none;}
+.fb-ta::placeholder{color:var(--text-dim);}
+.pat-item{background:var(--surface2);border:1px solid var(--border-soft);border-left:2px solid var(--accent);padding:11px 14px;display:flex;gap:10px;align-items:flex-start;}
+.ph{text-align:center;font-size:9px;letter-spacing:.2em;color:var(--text-dim);text-transform:uppercase;padding:36px 0 72px;}
+
+@media(max-width:700px){
+  .th-cols,.two,.ep-pod{grid-template-columns:1fr;}
+  .cg{grid-template-columns:1fr;}
+  .hero,.lib-hero{padding:44px 24px 32px;}
+  .wrap{padding:28px 18px;}
+  .show-grid{padding:24px 18px;}
+  .tnav{padding:0 14px;gap:0;}
+}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<!-- DASHBOARD NAV -->
+<nav id="main-nav" style="display:flex;gap:3px;flex-wrap:wrap;padding:.4rem .8rem;background:#fff;border-bottom:1px solid #eee;position:sticky;top:0;z-index:300;"></nav>
+<script type="module" src="shared.js"></script>
+<script type="module">renderNav('tvjournal');</script>
+
+<!-- TV JOURNAL NAV -->
+<nav class="tnav" id="tnav" style="top:44px;">
+  <span class="tnav-title" onclick="goLib()">📺 TV JOURNAL</span>
+</nav>
+
+<!-- LIBRARY -->
+<div class="scr on" id="scr-lib">
+  <div class="lib-hero">
+    <div class="eyebrow">Weird Girl General Store</div>
+    <div class="lib-title">TV Journal</div>
+    <div class="lib-sub">Every show gets its own full journal. Everything saves automatically.</div>
+    <div class="lib-actions">
+      <button class="btn pri" onclick="openModal()">+ New Show</button>
+      <span id="lib-count" style="font-size:10px;color:var(--text-dim);letter-spacing:.1em;"></span>
+    </div>
+  </div>
+  <div id="grid-wrap"></div>
+</div>
+
+<!-- NEW SHOW MODAL -->
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <button class="modal-x" onclick="closeModal()">×</button>
+    <div class="modal-title">New Show</div>
+    <div class="modal-sub">You can fill in more details once you're inside.</div>
+    <div class="mf"><label class="ml">Show Title *</label><input class="mi" id="m-title" placeholder="e.g. Twin Peaks" /></div>
+    <div class="mf"><label class="ml">Creator</label><input class="mi" id="m-creator" placeholder="e.g. David Lynch, Mark Frost" /></div>
+    <div class="mf"><label class="ml">Status</label>
+      <select class="mi" id="m-status">
+        <option value="watching">Currently Watching</option>
+        <option value="finished">Finished</option>
+        <option value="dropped">Dropped</option>
+        <option value="upcoming">Up Next</option>
+      </select>
+    </div>
+    <div class="modal-row">
+      <button class="btn pri" onclick="createShow()">Create Journal</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- JOURNAL -->
+<div class="jscr" id="jscr">
+  <div class="inav" id="inav">
+    <button class="tbtn on" onclick="showP('pre',this)">Pre-Show</button>
+    <button class="tbtn" onclick="showP('eps',this)">Episodes</button>
+    <button class="tbtn" onclick="showP('theories',this)">Theory Board</button>
+    <button class="tbtn" onclick="showP('chars',this)">Characters</button>
+    <button class="tbtn" onclick="showP('post',this)">Post-Show</button>
+    <span id="save-ind" style="margin-left:auto;font-size:9px;letter-spacing:.1em;color:var(--green);padding:0 10px;">saved ✓</span>
+  </div>
+
+  <!-- PRE-SHOW -->
+  <div class="panel on" id="panel-pre" style="padding-top:44px;">
+    <div class="hero">
+      <div class="eyebrow" id="pre-ey">Pre-Show Journal</div>
+      <input class="hero-ti" id="pre-title" placeholder="Show Title" />
+      <input class="hero-si" id="pre-sub" placeholder="one-line gut feeling before you start..." />
+      <div class="mstrip">
+        <div class="mcell"><span class="mlabel">Years</span><input class="minput" data-k="years" placeholder="—"/></div>
+        <div class="mcell"><span class="mlabel">Creator</span><input class="minput" data-k="creator" placeholder="—"/></div>
+        <div class="mcell"><span class="mlabel">Network</span><input class="minput" data-k="network" placeholder="—"/></div>
+        <div class="mcell"><span class="mlabel">Seasons</span><input class="minput" data-k="seasons" placeholder="—"/></div>
+        <div class="mcell"><span class="mlabel">Episodes</span><input class="minput" data-k="ep_total" placeholder="—"/></div>
+        <div class="mcell"><span class="mlabel">Start Date</span><input class="minput" data-k="start_date" placeholder="—"/></div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="section">
+        <div class="sh"><span class="snum">§ 01</span><span class="stitle">Going In</span><span class="ssub">what you know before you know anything</span></div>
+        <div class="q"><span class="ql">What is your mood going into this show?</span><input class="qa" data-k="mood_in" placeholder="tired, excited, anxious, neutral..."/></div>
+        <div class="q"><span class="ql">What do you already know about this show? Where did that come from?</span><textarea class="qa" data-k="already_know" placeholder="things you've heard, spoilers you have, TikTok, a friend, cultural osmosis..."></textarea></div>
+        <div class="q"><span class="ql">What do you think this show is going to be about? Before a single frame.</span><textarea class="qa" data-k="prediction_pre" placeholder="your gut right now. no right answer."></textarea></div>
+        <div class="q"><span class="ql">Why this show, why now?</span><textarea class="qa" data-k="why_now" placeholder="what made you choose it at this specific moment in your life..."></textarea></div>
+        <div class="q"><span class="ql">What do you want from it?</span><textarea class="qa" data-k="want_from" placeholder="to be scared, to cry, to think, to feel understood, to escape..."></textarea></div>
+        <div class="q"><span class="ql">What are you afraid it might be?</span><textarea class="qa" data-k="afraid_of" placeholder="your fears and reservations..."></textarea></div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 02</span><span class="stitle">The Creator</span><span class="ssub">who made this and why it matters</span></div>
+        <div class="two">
+          <div class="q"><span class="ql">What do you know about this creator going in?</span><textarea class="qa" data-k="creator_know" placeholder="reputation, other work, what people say..."></textarea></div>
+          <div class="q"><span class="ql">Do you trust them? Why or why not?</span><textarea class="qa" data-k="creator_trust_pre" placeholder="the gut feeling of putting yourself in their hands..."></textarea></div>
+        </div>
+        <div class="q"><span class="ql">Is there anything about their biography or identity that might shape this work?</span><textarea class="qa" data-k="creator_bio" placeholder="lived experience, background, public statements..."></textarea></div>
+        <div class="two">
+          <div class="q"><span class="ql">What patterns do you know about from their other work?</span><textarea class="qa" data-k="creator_patterns_pre" placeholder="obsessions, recurring images, their fingerprints..."></textarea></div>
+          <div class="q"><span class="ql">Can you separate the art from the artist here? Should you?</span><textarea class="qa" data-k="art_artist" placeholder="does who they are change how you'll watch..."></textarea></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 03</span><span class="stitle">Context Before Context</span><span class="ssub">the world that made this show</span></div>
+        <div class="q"><span class="ql">When was this made, and what was happening in the world?</span><textarea class="qa" data-k="world_context" placeholder="politics, culture, pop culture, movements, fears, who was famous..."></textarea></div>
+        <div class="two">
+          <div class="q"><span class="ql">What genre is this, and what does that genre usually do?</span><textarea class="qa" data-k="genre" placeholder="what the genre promises and usually delivers..."></textarea></div>
+          <div class="q"><span class="ql">What cultural anxiety do you predict this show will reflect?</span><textarea class="qa" data-k="cult_anx_pre" placeholder="your guess at what it's holding for its moment..."></textarea></div>
+        </div>
+        <div class="q"><span class="ql">Who do you predict this show is for? Who do you think it centers?</span><textarea class="qa" data-k="who_for_pre" placeholder="intended audience, implied audience..."></textarea></div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 04</span><span class="stitle">Predictions & Promises</span><span class="ssub">on record before episode one</span></div>
+        <div class="q"><span class="ql">What's your biggest prediction going in? Put it on record.</span><textarea class="qa" data-k="big_pred" placeholder="the theory you have before you have any evidence. you can be wrong. that's the point."></textarea></div>
+        <div class="q"><span class="ql">What will you pay attention to that other people might not?</span><textarea class="qa" data-k="pay_attention" placeholder="your specific lens. your weird angle."></textarea></div>
+        <div class="q"><span class="ql">Is there anything happening in your life right now that might color how you watch this?</span><textarea class="qa" data-k="life_ctx_pre" placeholder="what you're bringing into the room. the lens you can't take off."></textarea></div>
+        <div class="q"><span class="ql">Tag this show before you've seen it.</span>
+          <div class="tw" id="pre-tw"><input class="tag-in" placeholder="type a word and press enter..." onkeydown="addTag(event,'pre-tw','pre_tags')"/></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EPISODES -->
+  <div class="panel" id="panel-eps" style="padding-top:44px;">
+    <div class="ep-tb">
+      <span style="font-family:'Unbounded',sans-serif;font-size:11px;color:var(--text-muted);">Episodes</span>
+      <button class="btn pri" onclick="addEp()">+ Add Episode</button>
+      <span id="ep-ct" style="font-size:10px;color:var(--text-dim);">0 episodes</span>
+    </div>
+    <div id="ep-list" class="ep-list"></div>
+    <div id="ep-entries"></div>
+    <div id="ep-empty" style="text-align:center;padding:60px 32px;color:var(--text-dim);">
+      <div style="font-family:'Lora',serif;font-style:italic;font-size:16px;margin-bottom:8px;color:var(--text-muted);">No episodes yet.</div>
+      <div style="font-size:11px;letter-spacing:.1em;">Hit + Add Episode when you're ready to start watching.</div>
+    </div>
+  </div>
+
+  <!-- THEORIES -->
+  <div class="panel" id="panel-theories" style="padding-top:44px;">
+    <div class="wrap wide">
+      <div style="margin-bottom:28px;">
+        <div class="eyebrow" style="margin-bottom:6px;">Living Theory Board</div>
+        <div style="font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);max-width:560px;">Your theories move through columns as the show confirms or kills them. Dead theories are just as interesting as live ones.</div>
+      </div>
+      <div class="th-cols">
+        <div class="th-col col-a" id="col-active">
+          <div class="th-ch"><span class="dot dot-a"></span><span class="th-ctl">Active Theories</span><button class="btn" style="margin-left:auto;font-size:9px;padding:3px 9px;" onclick="addTh('active')">+</button></div>
+        </div>
+        <div class="th-col col-c" id="col-confirmed">
+          <div class="th-ch"><span class="dot dot-c"></span><span class="th-ctl">Confirmed</span><button class="btn" style="margin-left:auto;font-size:9px;padding:3px 9px;" onclick="addTh('confirmed')">+</button></div>
+        </div>
+        <div class="th-col col-d" id="col-dead">
+          <div class="th-ch"><span class="dot dot-d"></span><span class="th-ctl">Killed</span><button class="btn" style="margin-left:auto;font-size:9px;padding:3px 9px;" onclick="addTh('dead')">+</button></div>
+        </div>
+      </div>
+      <div class="div"><span>Running Questions</span></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+        <div style="font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);">Questions the show keeps refusing to answer.</div>
+        <button class="btn" style="margin-left:auto;" onclick="addRQ()">+ Add Question</button>
+      </div>
+      <div class="rq-list" id="rq-list"></div>
+      <div class="div" style="margin-top:36px;"><span>Pattern Log</span></div>
+      <div style="font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);margin-bottom:14px;">Images, symbols, phrases that keep coming back.</div>
+      <div id="pat-list" style="display:flex;flex-direction:column;gap:9px;"></div>
+      <button class="btn" style="margin-top:12px;" onclick="addPat()">+ Add Pattern</button>
+    </div>
+  </div>
+
+  <!-- CHARACTERS -->
+  <div class="panel" id="panel-chars" style="padding-top:44px;">
+    <div class="wrap wide">
+      <div style="display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:24px;">
+        <div><div class="eyebrow" style="margin-bottom:5px;">Character Log</div><div style="font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);">Add a card for each character as you meet them.</div></div>
+        <button class="btn pri" style="margin-left:auto;" onclick="addChar()">+ Add Character</button>
+      </div>
+      <div class="cg" id="char-grid"></div>
+      <div id="char-empty" style="text-align:center;padding:40px;color:var(--text-dim);font-family:'Lora',serif;font-style:italic;">No characters yet.</div>
+      <div class="div"><span>Relationship Notes</span></div>
+      <div class="q"><span class="ql">Which relationships fascinate you most and why?</span><textarea class="qa" data-k="relationships" style="min-height:90px;" placeholder="couples, rivalries, friendships, the ones that feel wrong..."></textarea></div>
+      <div class="q"><span class="ql">Who do you trust? Who don't you? Has that changed?</span><textarea class="qa" data-k="trust_log" style="min-height:90px;" placeholder="your running read on who is safe..."></textarea></div>
+      <div class="q"><span class="ql">Who has surprised you the most?</span><textarea class="qa" data-k="surprised_by" style="min-height:72px;" placeholder="the ones who became something other than what they seemed..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- POST-SHOW -->
+  <div class="panel" id="panel-post" style="padding-top:44px;">
+    <div class="hero" style="border-top:none;">
+      <div class="eyebrow" style="margin-bottom:14px;">Post-Show — Full Reckoning</div>
+      <div style="font-family:'Unbounded',sans-serif;font-size:clamp(18px,3vw,32px);font-weight:300;color:var(--text-muted);letter-spacing:-.02em;line-height:1.2;">You watched all of it.<br><strong style="color:var(--text);font-weight:700;">Now what do you think?</strong></div>
+    </div>
+    <div class="wrap">
+      <div class="vb">
+        <div class="vb-ey">The Verdict</div>
+        <textarea class="vb-ta" data-k="verdict" placeholder="No format. No questions. Just write the whole thing in one breath — what this show was, what it did to you, whether it earned its ending. Go."></textarea>
+        <div class="star-row">
+          <span class="mlabel">Overall Rating</span>
+          <div class="stars" id="show-stars">
+            <span class="star" onclick="rateShow(1)">★</span><span class="star" onclick="rateShow(2)">★</span><span class="star" onclick="rateShow(3)">★</span><span class="star" onclick="rateShow(4)">★</span><span class="star" onclick="rateShow(5)">★</span>
+          </div>
+          <span class="mlabel" style="margin-left:18px;">Would Rewatch?</span>
+          <div class="tg-grp">
+            <button class="tog" onclick="togOne(this,'rw')">Yes</button><button class="tog" onclick="togOne(this,'rw')">No</button><button class="tog" onclick="togOne(this,'rw')">Specific Episodes</button>
+          </div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 01</span><span class="stitle">The Episodes</span><span class="ssub">highs and lows</span></div>
+        <div class="ep-pod">
+          <div class="pc" style="border-top:2px solid var(--accent);"><span class="pc-lbl" style="color:var(--accent);">Best Episode</span><input class="qa" data-k="best_ep" placeholder="S__E__ — title..." style="margin-bottom:7px;"/><textarea class="qa" data-k="best_ep_why" style="min-height:56px;" placeholder="why it was the best..."></textarea></div>
+          <div class="pc" style="border-top:2px solid var(--red);"><span class="pc-lbl" style="color:var(--red);">Weakest Episode</span><input class="qa" data-k="worst_ep" placeholder="S__E__ — title..." style="margin-bottom:7px;"/><textarea class="qa" data-k="worst_ep_why" style="min-height:56px;" placeholder="where the show lost you..."></textarea></div>
+          <div class="pc" style="border-top:2px solid var(--teal);"><span class="pc-lbl" style="color:var(--teal);">Most Important Episode</span><input class="qa" data-k="key_ep" placeholder="S__E__ — title..." style="margin-bottom:7px;"/><textarea class="qa" data-k="key_ep_why" style="min-height:56px;" placeholder="the one the whole show hinged on..."></textarea></div>
+        </div>
+        <div class="two">
+          <div class="q"><span class="ql">Did the show get better or worse as it went? When did it turn?</span><textarea class="qa" data-k="arc_quality" placeholder="the inflection point..."></textarea></div>
+          <div class="q"><span class="ql">Was the ending earned? What does it say about what the show believed?</span><textarea class="qa" data-k="ending" placeholder="the ending as thesis statement..."></textarea></div>
+        </div>
+      </div>
+      <div class="section sc-t">
+        <div class="sh"><span class="snum">§ 02</span><span class="stitle">Meaning & Argument</span><span class="ssub">what the show actually said</span></div>
+        <div class="q"><span class="ql">What is this show actually about? Not the plot — underneath it.</span><textarea class="qa" data-k="what_about" placeholder="the thesis. now that you've seen all of it."></textarea></div>
+        <div class="q"><span class="ql">What question was it asking all along? Did it answer it?</span><textarea class="qa" data-k="central_q" placeholder="the question and whether the show was honest about its answer..."></textarea></div>
+        <div class="two">
+          <div class="q"><span class="ql">What problem does the show think exists in the world?</span><textarea class="qa" data-k="world_prob" placeholder="its diagnosis..."></textarea></div>
+          <div class="q"><span class="ql">What solution does it offer, if any?</span><textarea class="qa" data-k="solution" placeholder="its answer, or its silence..."></textarea></div>
+        </div>
+        <div class="q"><span class="ql">Did you agree with what the show believed? Where did it convince you? Where did it lose you?</span><textarea class="qa" data-k="agree" placeholder="where you and the show agreed and disagreed..."></textarea></div>
+        <div class="q"><span class="ql">The show's one-sentence thesis. Write it like it's yours.</span><input class="qa" data-k="thesis" placeholder="the whole show in one sentence. commit to it."/></div>
+      </div>
+      <div class="section sc-a">
+        <div class="sh"><span class="snum">§ 03</span><span class="stitle">Cultural Context — Full Picture</span><span class="ssub">now that you've seen everything</span></div>
+        <div class="q"><span class="ql">What cultural anxiety was this show holding? Does that read differently now than your pre-show guess?</span><textarea class="qa" data-k="cult_anx_post" placeholder="what you thought going in vs what you see now..."></textarea></div>
+        <div class="two">
+          <div class="q"><span class="ql">Who was this show for? Who did it actually center?</span><textarea class="qa" data-k="who_for_post" placeholder="intended vs actual..."></textarea></div>
+          <div class="q"><span class="ql">Who was sidelined or erased? Why?</span><textarea class="qa" data-k="sidelined" placeholder="who the show didn't bother to see..."></textarea></div>
+        </div>
+        <div class="two">
+          <div class="q"><span class="ql">What feels dated? What feels timeless?</span><textarea class="qa" data-k="dated_timeless" placeholder="what aged, what didn't..."></textarea></div>
+          <div class="q"><span class="ql">Would this show exist the same way if made today?</span><textarea class="qa" data-k="made_today" placeholder="the modern version in your head..."></textarea></div>
+        </div>
+      </div>
+      <div class="section sc-g">
+        <div class="sh"><span class="snum">§ 04</span><span class="stitle">The Creator — Full Picture</span><span class="ssub">having now seen what they made</span></div>
+        <div class="two">
+          <div class="q"><span class="ql">Did the show confirm or complicate your pre-show read on this creator?</span><textarea class="qa" data-k="creator_post" placeholder="did they do what you expected..."></textarea></div>
+          <div class="q"><span class="ql">What are their patterns across this show?</span><textarea class="qa" data-k="creator_pat_post" placeholder="obsessions, recurring images, fingerprints..."></textarea></div>
+        </div>
+        <div class="two">
+          <div class="q"><span class="ql">Did you trust them? Did they earn it or lose it?</span><textarea class="qa" data-k="creator_trust_post" placeholder="the feeling of being in their hands..."></textarea></div>
+          <div class="q"><span class="ql">What would you read or watch to go deeper?</span><textarea class="qa" data-k="creator_research" placeholder="interviews, essays, other work..."></textarea></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 05</span><span class="stitle">Craft & Visual Language</span></div>
+        <div class="two">
+          <div class="q"><span class="ql">What images repeated across the whole show?</span><textarea class="qa" data-k="visual_repeats" placeholder="the visual vocabulary of the whole thing..."></textarea></div>
+          <div class="q"><span class="ql">What colors, spaces, and objects felt important?</span><textarea class="qa" data-k="colors_spaces" placeholder="the palette and its meaning..."></textarea></div>
+        </div>
+        <div class="q"><span class="ql">If the whole show were a poem, what words would repeat?</span><input class="qa" data-k="poem_words" placeholder="the show's vocabulary in 5–10 words..."/></div>
+        <div class="two">
+          <div class="q"><span class="ql">What did the score do? Was silence ever louder?</span><textarea class="qa" data-k="score" placeholder="how sound shaped the whole experience..."></textarea></div>
+          <div class="q"><span class="ql">One shot or scene you would freeze and study forever.</span><textarea class="qa" data-k="freeze_frame" placeholder="the frame that says everything..."></textarea></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 06</span><span class="stitle">Power & Relationships</span></div>
+        <div class="two">
+          <div class="q"><span class="ql">Who had power? How did it move?</span><textarea class="qa" data-k="power" placeholder="formal and hidden power across the run..."></textarea></div>
+          <div class="q"><span class="ql">How were women portrayed across the whole run?</span><textarea class="qa" data-k="women" placeholder="as what, for whom, by whose gaze..."></textarea></div>
+        </div>
+        <div class="two">
+          <div class="q"><span class="ql">Is love presented as freedom or control?</span><textarea class="qa" data-k="love" placeholder="what love does to people in this story..."></textarea></div>
+          <div class="q"><span class="ql">Who sacrificed the most? Was it worth it? Did they choose it?</span><textarea class="qa" data-k="sacrifice" placeholder="the economy of sacrifice..."></textarea></div>
+        </div>
+      </div>
+      <div class="section sc-r">
+        <div class="sh"><span class="snum">§ 07</span><span class="stitle">The Personal</span><span class="ssub">where you lived in this show</span></div>
+        <div class="q"><span class="ql">Who did you relate to most? Did that change?</span><textarea class="qa" data-k="relate_to" placeholder="the character you found yourself in, and when that shifted..."></textarea></div>
+        <div class="q"><span class="ql">Did this show reflect something you fear? Something you want? Something you've lived?</span><textarea class="qa" data-k="personal_res" placeholder="the thing it touched that you weren't expecting..."></textarea></div>
+        <div class="two">
+          <div class="q"><span class="ql">Did it validate or challenge your beliefs?</span><textarea class="qa" data-k="validate" placeholder="what it confirmed, what it unsettled..."></textarea></div>
+          <div class="q"><span class="ql">What did it awaken in you?</span><textarea class="qa" data-k="awakened" placeholder="curiosity, rage, grief, recognition..."></textarea></div>
+        </div>
+        <div class="q"><span class="ql">Go back to what you wrote in Pre-Show about what you hoped this show would give you. Did it?</span><textarea class="qa" data-k="did_deliver" placeholder="the answer to the question you had at the start..."></textarea></div>
+        <div class="q"><span class="ql">Was your pre-show prediction right? What did you get right? What did you completely miss?</span><textarea class="qa" data-k="pred_reckoning" placeholder="the reckoning with your own assumptions..."></textarea></div>
+      </div>
+      <div class="section">
+        <div class="sh"><span class="snum">§ 08</span><span class="stitle">What Comes Next</span><span class="ssub">where this show sends you</span></div>
+        <div class="two">
+          <div class="q"><span class="ql">What do you want to watch next because of this?</span><input class="qa" data-k="watch_next" placeholder="shows and films it sends you toward..."/></div>
+          <div class="q"><span class="ql">What do you want to read next because of this?</span><input class="qa" data-k="read_next" placeholder="books, essays, criticism, interviews..."/></div>
+        </div>
+        <div class="two">
+          <div class="q"><span class="ql">What would you change?</span><textarea class="qa" data-k="change" placeholder="your version, your cuts, your decisions..."></textarea></div>
+          <div class="q"><span class="ql">What would you defend to someone who hated it?</span><textarea class="qa" data-k="defend" placeholder="the thing worth going to bat for..."></textarea></div>
+        </div>
+        <div class="q"><span class="ql">Who would you make watch this, and what would you tell them going in?</span><textarea class="qa" data-k="recommend" placeholder="your recommendation and your one warning..."></textarea></div>
+        <div class="q"><span class="ql">Tag this show now that you've finished. How do the tags compare to before?</span>
+          <div class="tw" id="post-tw"><input class="tag-in" placeholder="type a word and press enter..." onkeydown="addTag(event,'post-tw','post_tags')"/></div>
+        </div>
+      </div>
+      <div class="fb">
+        <textarea class="fb-ta" data-k="final_thoughts" placeholder="Final thoughts. No format. No questions. The whole show in one breath — what it was, what it meant, whether it changed something in you. Write it like you're telling a friend at 2am why it mattered."></textarea>
+      </div>
+      <div class="ph">ctrl + p to save as pdf · all notes save automatically</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STORAGE
+const LSK='tvj_v2';
+function loadAll(){try{return JSON.parse(localStorage.getItem(LSK))||{};}catch(e){return{};}}
+function saveAll(d){localStorage.setItem(LSK,JSON.stringify(d));}
+function getShow(id){return loadAll()[id]||null;}
+function saveShow(id,d){const a=loadAll();a[id]=d;saveAll(a);}
+function delShow(id){const a=loadAll();delete a[id];saveAll(a);}
+function allShows(){return Object.entries(loadAll()).map(([id,d])=>({id,...d}));}
+
+// ── STATE
+let sid=null,epN=0,saveT=null;
+const FEELINGS=['thrilled','unsettled','sad','angry','confused','understood','scared','delighted','frustrated','hopeful','betrayed','obsessed','moved','disturbed','satisfied','bored'];
+const CFEELINGS=['love','hate','trust','distrust','pity','fear','obsessed with','suspicious of','maternal over','protective of','frustrated by','entertained by'];
+const STATLAB={watching:'Currently Watching',finished:'Finished',dropped:'Dropped',upcoming:'Up Next'};
+
+// ── PROGRESS
+window.addEventListener('scroll',()=>{const s=window.scrollY,t=document.body.scrollHeight-window.innerHeight;if(t>0)document.getElementById('prog').style.width=(s/t*100)+'%';});
+
+// ── AUTO RESIZE
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px';}});
+
+// ── LIBRARY
+function renderLib(){
+  const shows=allShows();
+  const wrap=document.getElementById('grid-wrap');
+  document.getElementById('lib-count').textContent=shows.length?shows.length+' show'+(shows.length>1?'s'):'';
+  if(!shows.length){
+    wrap.innerHTML=`<div class="lib-empty"><div class="lib-empty-t">Your journal shelf is empty.</div><div class="lib-empty-s">Every show you watch deserves its own journal.</div><button class="btn pri" onclick="openModal()">+ Start Your First Show</button></div>`;
+    return;
+  }
+  wrap.innerHTML=`<div class="show-grid">${shows.map(s=>{
+    const el=(s.episodes||[]).length;
+    const th=(s.theories||[]).length+(s.running_qs||[]).length;
+    const ch=(s.characters||[]).length;
+    const r=s.show_rating?'★'.repeat(s.show_rating):'';
+    return `<div class="show-card" onclick="openShow('${s.id}')">
+      <div class="sc-status">${STATLAB[s.status]||'Watching'}</div>
+      <div class="sc-title">${s.title||'Untitled Show'}</div>
+      <div class="sc-meta">${s.creator||'—'}</div>
+      <div class="sc-stats">
+        <div class="sc-stat"><span class="sc-n">${el}</span><span class="sc-l">Episodes</span></div>
+        <div class="sc-stat"><span class="sc-n">${th}</span><span class="sc-l">Theories</span></div>
+        <div class="sc-stat"><span class="sc-n">${ch}</span><span class="sc-l">Characters</span></div>
+      </div>
+      ${r?`<div class="sc-rating">${r}</div>`:''}
+      <button class="sc-del" onclick="event.stopPropagation();confirmDel('${s.id}')">×</button>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function goLib(){
+  sid=null;
+  document.getElementById('scr-lib').classList.add('on');
+  document.getElementById('jscr').classList.remove('on');
+  document.getElementById('tnav').innerHTML=`<span class="tnav-title" onclick="goLib()">📺 TV JOURNAL</span>`;
+  renderLib();
+}
+
+function confirmDel(id){
+  const s=getShow(id);
+  if(confirm(`Delete "${s?s.title:'this show'}" and all its notes? This cannot be undone.`)){delShow(id);renderLib();}
+}
+
+// ── MODAL
+function openModal(){document.getElementById('modal').classList.add('on');setTimeout(()=>document.getElementById('m-title').focus(),50);}
+function closeModal(){document.getElementById('modal').classList.remove('on');document.getElementById('m-title').value='';document.getElementById('m-creator').value='';}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+document.getElementById('m-title').addEventListener('keydown',e=>{if(e.key==='Enter')createShow();});
+
+function createShow(){
+  const title=document.getElementById('m-title').value.trim();
+  if(!title){document.getElementById('m-title').focus();return;}
+  const creator=document.getElementById('m-creator').value.trim();
+  const status=document.getElementById('m-status').value;
+  const id='s_'+Date.now();
+  saveShow(id,{title,creator,status,episodes:[],theories:[],running_qs:[],patterns:[],characters:[],pre_tags:[],post_tags:[]});
+  closeModal();
+  openShow(id);
+}
+
+// ── OPEN SHOW
+function openShow(id){
+  sid=id;epN=0;
+  const s=getShow(id);if(!s)return;
+  document.getElementById('scr-lib').classList.remove('on');
+  document.getElementById('jscr').classList.add('on');
+  document.getElementById('tnav').innerHTML=`<span class="tnav-title" onclick="goLib()">📺 TV JOURNAL</span><span class="nsep"></span><span style="font-family:'Lora',serif;font-style:italic;font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;">${s.title}</span>`;
+  // Reset panels
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('panel-pre').classList.add('on');
+  document.querySelectorAll('#inav .tbtn').forEach((b,i)=>b.classList.toggle('on',i===0));
+  // Pre-show
+  document.getElementById('pre-ey').textContent='Pre-Show — '+s.title;
+  document.getElementById('pre-title').value=s.title||'';
+  document.getElementById('pre-sub').value=s.subtitle||'';
+  document.querySelectorAll('#panel-pre [data-k]').forEach(el=>{el.value=s[el.dataset.k]||'';});
+  renderTags('pre-tw',s.pre_tags||[],'pre_tags');
+  // Episodes
+  document.getElementById('ep-list').innerHTML='';
+  document.getElementById('ep-entries').innerHTML='';
+  epN=0;
+  (s.episodes||[]).forEach(ep=>buildEp(ep.id,ep));
+  updateEpCt();
+  // Theories
+  ['active','confirmed','dead'].forEach(col=>{document.getElementById('col-'+col).querySelectorAll('.th-card').forEach(c=>c.remove());});
+  (s.theories||[]).forEach(t=>buildTh(t.id||('t_'+Date.now()),t.col||'active',t));
+  // RQs
+  document.getElementById('rq-list').innerHTML='';
+  (s.running_qs||[]).forEach(q=>buildRQ(q.id||('rq_'+Date.now()),q));
+  // Patterns
+  document.getElementById('pat-list').innerHTML='';
+  (s.patterns||[]).forEach(p=>buildPat(p.id||('p_'+Date.now()),p));
+  // Characters
+  document.getElementById('char-grid').innerHTML='';
+  document.getElementById('char-empty').style.display='block';
+  (s.characters||[]).forEach(c=>buildChar(c.id||('c_'+Date.now()),c));
+  updCharEmpty();
+  // Post
+  document.querySelectorAll('#panel-post [data-k]').forEach(el=>{el.value=s[el.dataset.k]||'';});
+  renderTags('post-tw',s.post_tags||[],'post_tags');
+  const r=s.show_rating||0;
+  document.querySelectorAll('#show-stars .star').forEach((st,i)=>st.classList.toggle('on',i<r));
+  // Char relation fields
+  ['relationships','trust_log','surprised_by'].forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el)el.value=s[k]||'';});
+  bindSave();
+  window.scrollTo(0,0);
+}
+
+// ── PANELS
+function showP(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('#inav .tbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('panel-'+id).classList.add('on');
+  btn.classList.add('on');
+  window.scrollTo(0,0);
+}
+
+// ── SAVE
+function bindSave(){
+  document.getElementById('jscr').querySelectorAll('input,textarea,select').forEach(el=>{
+    el.removeEventListener('input',trigSave);el.addEventListener('input',trigSave);
+  });
+}
+function trigSave(){
+  clearTimeout(saveT);
+  document.getElementById('save-ind').textContent='saving...';
+  document.getElementById('save-ind').style.color='var(--text-dim)';
+  saveT=setTimeout(doSave,900);
+}
+function doSave(){
+  if(!sid)return;
+  const s=getShow(sid)||{};
+  s.title=document.getElementById('pre-title').value;
+  s.subtitle=document.getElementById('pre-sub').value;
+  document.querySelectorAll('#panel-pre [data-k]').forEach(el=>{s[el.dataset.k]=el.value;});
+  document.querySelectorAll('#panel-post [data-k]').forEach(el=>{s[el.dataset.k]=el.value;});
+  ['relationships','trust_log','surprised_by'].forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el)s[k]=el.value;});
+  s.episodes=gatherEps();s.theories=gatherThs();s.running_qs=gatherRQs();s.patterns=gatherPats();s.characters=gatherChars();
+  saveShow(sid,s);
+  document.getElementById('save-ind').textContent='saved ✓';
+  document.getElementById('save-ind').style.color='var(--green)';
+}
+
+// ── TAGS
+function renderTags(wid,tags,key){
+  const w=document.getElementById(wid);w.innerHTML='';
+  tags.forEach(t=>{const tag=document.createElement('span');tag.className='tag';tag.innerHTML=t+` <span class="tag-x" onclick="removeTag(this,'${wid}','${key}')">×</span>`;w.appendChild(tag);});
+  const inp=document.createElement('input');inp.className='tag-in';inp.placeholder='type a word and press enter...';inp.onkeydown=e=>addTag(e,wid,key);w.appendChild(inp);
+}
+function addTag(e,wid,key){
+  if(e.key!=='Enter')return;e.preventDefault();
+  const inp=e.target,val=inp.value.trim();if(!val)return;
+  const w=document.getElementById(wid);const tag=document.createElement('span');tag.className='tag';
+  tag.innerHTML=val+` <span class="tag-x" onclick="removeTag(this,'${wid}','${key}')">×</span>`;
+  w.insertBefore(tag,inp);inp.value='';saveTagsFor(wid,key);
+}
+function removeTag(x,wid,key){x.parentElement.remove();saveTagsFor(wid,key);}
+function saveTagsFor(wid,key){
+  if(!sid)return;const w=document.getElementById(wid);
+  const tags=[...w.querySelectorAll('.tag')].map(t=>t.textContent.replace('×','').trim());
+  const s=getShow(sid)||{};s[key]=tags;saveShow(sid,s);
+}
+
+// ── EPISODES
+function addEp(){epN++;const id='e_'+Date.now();buildEp(id,{});updateEpCt();openEp(id);trigSave();}
+function buildEp(id,data){
+  epN=Math.max(epN,(data.num||1));
+  document.getElementById('ep-empty').style.display='none';
+  const num=data.num||epN;
+  // Tab
+  const tab=document.createElement('div');tab.className='ep-tab';tab.id='tab-'+id;
+  tab.innerHTML=`<span class="ep-badge">EP ${num}</span><span class="ep-np" id="pn-${id}">${data.title||'Untitled Episode'}</span><span class="ep-dp" id="pd-${id}">${data.date||''}</span><span class="ep-sp" id="ps-${id}">${data.rating?'★'.repeat(data.rating):''}</span>`;
+  tab.onclick=()=>openEp(id);
+  document.getElementById('ep-list').appendChild(tab);
+  // Entry
+  const entry=document.createElement('div');entry.className='ep-entry';entry.id=id;
+  entry.innerHTML=`
+  <div class="ep-hdr">
+    <div class="ep-nlbl">Episode ${num}</div>
+    <input class="ep-ti" id="et-${id}" placeholder="Episode Title or S01E01" value="${esc(data.title||'')}" oninput="document.getElementById('pn-${id}').textContent=this.value||'Untitled Episode'"/>
+    <div class="ep-mr">
+      <div class="mcell" style="background:transparent;border:none;padding:0;"><span class="mlabel">Season</span><input class="minput" id="es-${id}" value="${esc(data.season||'')}" placeholder="—"/></div>
+      <div class="mcell" style="background:transparent;border:none;padding:0;"><span class="mlabel">Ep #</span><input class="minput" id="en-${id}" value="${esc(data.ep_num||'')}" placeholder="—"/></div>
+      <div class="mcell" style="background:transparent;border:none;padding:0;"><span class="mlabel">Date Watched</span><input class="minput" id="ed-${id}" value="${esc(data.date||'')}" placeholder="—" oninput="document.getElementById('pd-${id}').textContent=this.value"/></div>
+      <div class="mcell" style="background:transparent;border:none;padding:0;"><span class="mlabel">Mood Going In</span><input class="minput" id="em-${id}" value="${esc(data.mood||'')}" placeholder="—"/></div>
+      <button class="btn" style="margin-left:auto;font-size:9px;border-color:var(--red);color:var(--red);" onclick="delEp('${id}')">Delete</button>
+    </div>
+  </div>
+  <div class="spbox"><span class="splbl">✦ Sparks</span><div class="sphint">Stream of consciousness. Live notes while watching. No rules.</div><textarea class="spta" id="esp-${id}" placeholder="* that shot&#10;* OH&#10;* wait what about—&#10;&#10;just write...">${esc(data.sparks||'')}</textarea></div>
+  <div class="ep-sec"><span class="ep-sl">Body & Feeling</span>
+    <span class="ql" style="font-family:'Lora',serif;font-style:italic;font-size:12px;color:var(--text-muted);display:block;margin-bottom:7px;">How did this episode make you feel?</span>
+    <div class="chips" id="ech-${id}">${FEELINGS.map(f=>`<button class="chip${(data.feelings||[]).includes(f)?' on':''}" onclick="this.classList.toggle('on');trigSave()">${f}</button>`).join('')}</div>
+    <div class="q"><span class="ql">How did this episode make you feel physically?</span><input class="qa" id="eph-${id}" value="${esc(data.physical||'')}" placeholder="tense, sick, floaty..."/></div>
+    <div class="q"><span class="ql">What emotion lingered when it ended?</span><input class="qa" id="eli-${id}" value="${esc(data.linger||'')}" placeholder="the feeling left behind..."/></div>
+    <div class="q"><span class="ql">One image you can't stop thinking about.</span><input class="qa" id="eimg-${id}" value="${esc(data.image||'')}" placeholder="the shot, the face, the moment..."/></div>
+    <div class="q"><span class="ql">One line of dialogue that landed.</span><input class="qa" id="eln-${id}" value="${esc(data.line||'')}" placeholder="the exact words..."/></div>
+    <div class="q"><span class="ql">Did you resist any part of this episode?</span><textarea class="qa" id="ers-${id}" placeholder="what made you push back...">${esc(data.resist||'')}</textarea></div>
+  </div>
+  <div class="ep-sec"><span class="ep-sl">Story & Character</span>
+    <div class="q"><span class="ql">What actually happened? Your version, not a recap.</span><textarea class="qa" id="epl-${id}" placeholder="the plot as you experienced it...">${esc(data.plot||'')}</textarea></div>
+    <div class="q"><span class="ql">Which character held your attention most?</span><textarea class="qa" id="ecf-${id}" placeholder="who you're watching most closely and why...">${esc(data.char_focus||'')}</textarea></div>
+    <div class="q"><span class="ql">Did your feelings about any character shift?</span><textarea class="qa" id="ecs-${id}" placeholder="who surprised you, who disappointed you...">${esc(data.char_shift||'')}</textarea></div>
+    <div class="q"><span class="ql">Who had power in this episode? Who lost it?</span><textarea class="qa" id="epw-${id}" placeholder="the power dynamics of this specific hour...">${esc(data.power||'')}</textarea></div>
+  </div>
+  <div class="ep-sec"><span class="ep-sl">Craft & Visual Language</span>
+    <div class="q"><span class="ql">What did the camera do that caught your attention?</span><textarea class="qa" id="ecr-${id}" placeholder="shots, angles, lighting, compositions...">${esc(data.craft||'')}</textarea></div>
+    <div class="q"><span class="ql">What did the score do? Was silence ever louder?</span><textarea class="qa" id="esc-${id}" placeholder="how sound shaped this episode...">${esc(data.score||'')}</textarea></div>
+    <div class="q"><span class="ql">Did any images from earlier episodes echo here?</span><textarea class="qa" id="eec-${id}" placeholder="visual rhymes, callbacks, recurring motifs...">${esc(data.echoes||'')}</textarea></div>
+  </div>
+  <div class="ep-sec"><span class="ep-sl">Theories & Questions</span>
+    <div class="q"><span class="ql">What new theory do you have after this episode?</span><textarea class="qa" id="eth-${id}" placeholder="your new theory. add it to the theory board too.">${esc(data.new_theory||'')}</textarea></div>
+    <div class="q"><span class="ql">What was confirmed or killed this episode?</span><textarea class="qa" id="eco-${id}" placeholder="theories that got answered...">${esc(data.confirmed||'')}</textarea></div>
+    <div class="q"><span class="ql">What question is this episode refusing to answer?</span><textarea class="qa" id="equ-${id}" placeholder="the thing it's withholding...">${esc(data.question||'')}</textarea></div>
+    <div class="q"><span class="ql">What do you predict happens next?</span><input class="qa" id="epr-${id}" value="${esc(data.prediction||'')}" placeholder="your prediction before the next episode..."/></div>
+  </div>
+  <div class="ep-sec"><span class="ep-sl">Meaning</span>
+    <div class="q"><span class="ql">What is this episode actually about? Underneath the plot.</span><textarea class="qa" id="eme-${id}" placeholder="the theme, the argument, the real thing...">${esc(data.meaning||'')}</textarea></div>
+    <div class="q"><span class="ql">Describe this episode in one sentence.</span><input class="qa" id="ese-${id}" value="${esc(data.sentence||'')}" placeholder="just commit to it..."/></div>
+    <div class="q"><span class="ql">Is there anything about your life right now that changed how you watched this?</span><textarea class="qa" id="elc-${id}" placeholder="what you brought into the room tonight...">${esc(data.life_ctx||'')}</textarea></div>
+  </div>
+  <div style="background:var(--surface2);border:1px solid var(--border);padding:22px 26px;">
+    <div class="star-row">
+      <span class="mlabel">Episode Rating</span>
+      <div class="stars" id="esr-${id}">${[1,2,3,4,5].map(n=>`<span class="star${(data.rating||0)>=n?' on':''}" onclick="rateEp('${id}',${n})">★</span>`).join('')}</div>
+      <span class="mlabel" style="margin-left:18px;">Notable?</span>
+      <div class="tg-grp"><button class="tog${data.notable==='Yes'?' on':''}" onclick="togOne(this,'nb-${id}');trigSave()">Yes</button><button class="tog${data.notable==='No'?' on':''}" onclick="togOne(this,'nb-${id}');trigSave()">No</button></div>
+    </div>
+  </div>`;
+  entry.querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',trigSave));
+  document.getElementById('ep-entries').appendChild(entry);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function openEp(id){
+  document.querySelectorAll('.ep-entry').forEach(e=>e.classList.remove('op'));
+  document.querySelectorAll('.ep-tab').forEach(t=>t.classList.remove('cur'));
+  document.getElementById(id).classList.add('op');
+  document.getElementById('tab-'+id).classList.add('cur');
+  document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function delEp(id){
+  if(!confirm('Delete this episode entry?'))return;
+  document.getElementById(id)?.remove();document.getElementById('tab-'+id)?.remove();
+  updateEpCt();trigSave();
+}
+function updateEpCt(){
+  const n=document.querySelectorAll('.ep-tab').length;
+  document.getElementById('ep-ct').textContent=n+' episode'+(n===1?'':'s');
+  document.getElementById('ep-empty').style.display=n?'none':'block';
+}
+function rateEp(id,n){
+  document.querySelectorAll(`#esr-${id} .star`).forEach((s,i)=>s.classList.toggle('on',i<n));
+  const p=document.getElementById('ps-'+id);if(p)p.textContent='★'.repeat(n);
+  trigSave();
+}
+function gatherEps(){
+  return [...document.querySelectorAll('.ep-tab')].map(tab=>{
+    const id=tab.id.replace('tab-','');const e=document.getElementById(id);if(!e)return null;
+    const num=parseInt(tab.querySelector('.ep-badge').textContent.replace('EP','').trim())||1;
+    return{id,num,title:v('et-'+id),season:v('es-'+id),ep_num:v('en-'+id),date:v('ed-'+id),mood:v('em-'+id),
+      sparks:v('esp-'+id),feelings:[...(document.getElementById('ech-'+id)?.querySelectorAll('.chip.on')||[])].map(c=>c.textContent),
+      physical:v('eph-'+id),linger:v('eli-'+id),image:v('eimg-'+id),line:v('eln-'+id),resist:v('ers-'+id),
+      plot:v('epl-'+id),char_focus:v('ecf-'+id),char_shift:v('ecs-'+id),power:v('epw-'+id),
+      craft:v('ecr-'+id),score:v('esc-'+id),echoes:v('eec-'+id),
+      new_theory:v('eth-'+id),confirmed:v('eco-'+id),question:v('equ-'+id),prediction:v('epr-'+id),
+      meaning:v('eme-'+id),sentence:v('ese-'+id),life_ctx:v('elc-'+id),
+      rating:document.querySelectorAll(`#esr-${id} .star.on`).length,
+      notable:document.querySelector(`[onclick*="nb-${id}"].on`)?.textContent||''};
+  }).filter(Boolean);
+}
+function v(id){return document.getElementById(id)?.value||'';}
+
+// ── SHOW RATING
+function rateShow(n){
+  document.querySelectorAll('#show-stars .star').forEach((s,i)=>s.classList.toggle('on',i<n));
+  if(sid){const s=getShow(sid)||{};s.show_rating=n;saveShow(sid,s);}
+}
+
+// ── THEORIES
+function addTh(col){buildTh('t_'+Date.now(),col,{col,text:'',ep_label:epN>0?'after ep '+epN:'pre-show'});trigSave();}
+function buildTh(id,col,data){
+  const colEl=document.getElementById('col-'+(col||'active'));if(!colEl)return;
+  const card=document.createElement('div');card.className='th-card';card.id=id;
+  card.innerHTML=`<span class="th-el">${data.ep_label||''}</span><textarea class="th-ta" placeholder="Your theory...">${esc(data.text||'')}</textarea><div class="th-ft"><div style="display:flex;gap:5px;"><button class="mv-btn" onclick="mvTh('${id}','active')">active</button><button class="mv-btn" onclick="mvTh('${id}','confirmed')">confirmed</button><button class="mv-btn" onclick="mvTh('${id}','dead')">killed</button></div><button class="del" onclick="document.getElementById('${id}').remove();trigSave()">×</button></div>`;
+  card.querySelector('textarea').addEventListener('input',trigSave);
+  colEl.appendChild(card);card.querySelector('textarea').focus();
+}
+function mvTh(id,col){document.getElementById('col-'+col).appendChild(document.getElementById(id));trigSave();}
+function gatherThs(){return[...document.querySelectorAll('.th-card')].map(c=>({id:c.id,col:c.closest('.th-col')?.id?.replace('col-','')||'active',text:c.querySelector('.th-ta')?.value||'',ep_label:c.querySelector('.th-el')?.textContent||''}));}
+
+// ── RUNNING QS
+function addRQ(){buildRQ('rq_'+Date.now(),{ep_label:epN>0?'ep '+epN:'pre',text:'',status:'open'});trigSave();}
+function buildRQ(id,data){
+  const list=document.getElementById('rq-list');const item=document.createElement('div');item.className='rq-item';item.id=id;
+  item.innerHTML=`<span class="rq-ep">${data.ep_label||'pre'}</span><textarea class="rq-ta" placeholder="The question the show keeps refusing to answer...">${esc(data.text||'')}</textarea><button class="rq-st${data.status&&data.status!=='open'?' '+data.status:''}" onclick="cycleQ(this)">${data.status||'open'}</button><button class="del" onclick="this.parentElement.remove();trigSave()" style="margin-left:4px;">×</button>`;
+  item.querySelector('textarea').addEventListener('input',trigSave);list.appendChild(item);
+}
+function cycleQ(btn){const st=['open','answered','abandoned'];const i=st.indexOf(btn.textContent);const nx=(i+1)%st.length;btn.textContent=st[nx];btn.className='rq-st'+(st[nx]!=='open'?' '+st[nx]:'');trigSave();}
+function gatherRQs(){return[...document.querySelectorAll('.rq-item')].map(i=>({id:i.id,ep_label:i.querySelector('.rq-ep')?.textContent||'',text:i.querySelector('.rq-ta')?.value||'',status:i.querySelector('.rq-st')?.textContent||'open'}));}
+
+// ── PATTERNS
+function addPat(){buildPat('p_'+Date.now(),{text:''});trigSave();}
+function buildPat(id,data){
+  const list=document.getElementById('pat-list');const item=document.createElement('div');item.className='pat-item';item.id=id;
+  item.innerHTML=`<textarea style="background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;line-height:1.7;flex:1;resize:none;outline:none;min-height:34px;" placeholder="The pattern, motif, or repeating image you're tracking...">${esc(data.text||'')}</textarea><button class="del" onclick="this.parentElement.remove();trigSave()">×</button>`;
+  item.querySelector('textarea').addEventListener('input',trigSave);list.appendChild(item);item.querySelector('textarea').focus();
+}
+function gatherPats(){return[...document.querySelectorAll('.pat-item')].map(i=>({id:i.id,text:i.querySelector('textarea')?.value||''}));}
+
+// ── CHARACTERS
+function addChar(){buildChar('c_'+Date.now(),{});document.getElementById('char-empty').style.display='none';trigSave();}
+function buildChar(id,data){
+  const grid=document.getElementById('char-grid');const card=document.createElement('div');card.className='cc';card.id=id;
+  card.innerHTML=`
+  <div class="cc-top">
+    <div class="cc-av" contenteditable="true">${data.emoji||'🎭'}</div>
+    <div style="flex:1;">
+      <input class="cc-ni" placeholder="Character Name" value="${esc(data.name||'')}"/>
+      <input class="cc-ri" placeholder="role or one-word read..." value="${esc(data.role||'')}"/>
+      <select class="cc-ss">${['Alive','Dead','Unknown','Missing','Changed'].map(s=>`<option${data.status===s?' selected':''}>${s}</option>`).join('')}</select>
+    </div>
+    <button class="del" onclick="document.getElementById('${id}').remove();updCharEmpty();trigSave()" style="font-size:16px;">×</button>
+  </div>
+  <div class="cc-body">
+    <div><span class="cc-fl">First impression</span><textarea class="cc-ta" placeholder="who you thought they were when you first met them...">${esc(data.first_imp||'')}</textarea></div>
+    <div><span class="cc-fl">How my read has changed</span><textarea class="cc-ta" placeholder="what the show has done to your understanding of them...">${esc(data.read_changed||'')}</textarea></div>
+    <div><span class="cc-fl">What they want vs what they need</span><textarea class="cc-ta" placeholder="the gap between their stated desire and their real one...">${esc(data.want_need||'')}</textarea></div>
+    <div><span class="cc-fl">The moment that defined them for me</span><textarea class="cc-ta" placeholder="the scene or line where they became real...">${esc(data.def_moment||'')}</textarea></div>
+    <div><span class="cc-fl">My feeling about this character right now</span><div class="cc-chips">${CFEELINGS.map(f=>`<button class="cc-chip${(data.feelings||[]).includes(f)?' on':''}" onclick="this.classList.toggle('on');trigSave()">${f}</button>`).join('')}</div></div>
+    <div><span class="cc-fl">Arc — how far have they come?</span>
+      <div class="arc-bar" id="arc-${id}">${Array.from({length:10},(_,i)=>`<div class="arc-seg${(data.arc||0)>i?' filled':''}" onclick="fillArc('${id}',${i+1})"></div>`).join('')}</div>
+      <div style="display:flex;justify-content:space-between;"><span style="font-size:8px;color:var(--text-dim);">start</span><span style="font-size:8px;color:var(--text-dim);">now</span></div>
+    </div>
+    <div><span class="cc-fl">My trust in them</span>
+      <div class="tr-row"><span class="tr-lbl">none</span>
+        <div class="tr-track" id="tr-${id}">${Array.from({length:10},(_,i)=>`<div class="tr-pip" style="background:${(data.trust||0)>i?'var(--accent)':'var(--border)'}" onclick="fillTr('${id}',${i+1})"></div>`).join('')}</div>
+        <span class="tr-lbl">complete</span>
+      </div>
+    </div>
+    <div><span class="cc-fl">Notes & observations</span><textarea class="cc-ta" placeholder="anything else. theories. what the show is hiding about them. your gut.">${esc(data.notes||'')}</textarea></div>
+  </div>`;
+  card.querySelectorAll('input,textarea,select').forEach(el=>el.addEventListener('input',trigSave));
+  grid.appendChild(card);updCharEmpty();
+}
+function updCharEmpty(){document.getElementById('char-empty').style.display=document.getElementById('char-grid').children.length?'none':'block';}
+function fillArc(id,n){document.querySelectorAll(`#arc-${id} .arc-seg`).forEach((s,i)=>s.classList.toggle('filled',i<n));trigSave();}
+function fillTr(id,n){document.querySelectorAll(`#tr-${id} .tr-pip`).forEach((p,i)=>p.style.background=i<n?'var(--accent)':'var(--border)');trigSave();}
+function gatherChars(){
+  return[...document.querySelectorAll('.cc')].map(card=>{const id=card.id;const tas=card.querySelectorAll('.cc-ta');return{id,
+    emoji:card.querySelector('.cc-av')?.textContent||'🎭',name:card.querySelector('.cc-ni')?.value||'',role:card.querySelector('.cc-ri')?.value||'',
+    status:card.querySelector('.cc-ss')?.value||'Alive',first_imp:tas[0]?.value||'',read_changed:tas[1]?.value||'',
+    want_need:tas[2]?.value||'',def_moment:tas[3]?.value||'',notes:tas[4]?.value||'',
+    feelings:[...card.querySelectorAll('.cc-chip.on')].map(c=>c.textContent),
+    arc:card.querySelectorAll('.arc-seg.filled').length,
+    trust:[...card.querySelectorAll('.tr-pip')].filter(p=>p.style.background.includes('c8a96e')||p.style.background.includes('accent')).length};
+  });
+}
+
+// ── TOGGLE
+function togOne(el,group){el.closest('.tg-grp').querySelectorAll('.tog').forEach(b=>b.classList.remove('on'));el.classList.add('on');}
+
+// ── INIT
+renderLib();
+</script>
+</body>
+</html>
